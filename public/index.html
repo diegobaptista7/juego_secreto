@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisualScraper — No-Code Web Scraping</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-name">VisualScraper</h1>
+        <p class="brand-tagline">Click. Select. Extract.</p>
+      </div>
+    </div>
+    <div class="header-url-bar">
+      <div class="url-input-wrapper">
+        <span class="url-icon">🌐</span>
+        <input type="text" id="urlInput" class="url-input" placeholder="Enter website URL (e.g. books.toscrape.com)" autocomplete="off" />
+        <button id="loadBtn" class="btn btn-primary load-btn">
+          <span class="btn-text">Load Page</span>
+          <span class="btn-spinner hidden"></span>
+        </button>
+      </div>
+    </div>
+    <div class="header-status" id="headerStatusBox">
+      <div id="statusDot" class="status-dot idle"></div>
+      <span id="statusText" class="status-text">Ready</span>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <main class="main-layout">
+
+    <!-- LEFT: PAGE PREVIEW PANEL -->
+    <section class="preview-panel" id="previewPanel">
+      <div class="panel-header">
+        <span class="panel-title">📄 Browser View</span>
+        <div class="panel-actions">
+          <div class="mode-switcher" id="modeSwitcher">
+            <button class="mode-btn active" data-mode="navigate" id="modeNavigateBtn" title="Navigate the page normally">🧭 Navigate</button>
+            <button class="mode-btn" data-mode="select" id="modeSelectBtn" title="Select elements">🔍 Select Mode (OFF)</button>
+          </div>
+          <button id="refreshBtn" class="btn btn-ghost btn-sm" title="Reload page" disabled>↻ Reload</button>
+          <span id="pageTitle" class="page-title-tag"></span>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="preview-empty" id="previewEmpty">
+        <div class="empty-icon">🔍</div>
+        <h2>Enter a URL to get started</h2>
+        <p>Type any website address above and click <strong>Load Page</strong>.<br/>Then follow the workflow on the right.</p>
+      </div>
+
+      <!-- Loading state -->
+      <div class="preview-loading hidden" id="previewLoading">
+        <div class="loading-spinner-large"></div>
+        <p>Loading page...</p>
+      </div>
+
+      <!-- IFRAME BROWSER VIEW -->
+      <div class="iframe-container hidden" id="iframeContainer">
+        <div class="selection-hint hidden" id="selectionHint">
+          <div id="hintModeColor" class="hint-color-dot"></div>
+          <span>🎯 Select element for: <strong id="hintSectionName">...</strong></span>
+          <span class="hint-sub">· Shift+Scroll to change depth</span>
+        </div>
+        <iframe id="browserFrame" class="browser-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation allow-popups-to-escape-sandbox" src="about:blank" tabindex="0"></iframe>
+      </div>
+    </section>
+
+    <!-- RIGHT: SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+      <div class="sidebar-tabs">
+        <button class="tab-btn active" data-tab="fields">Workflow</button>
+        <button class="tab-btn" data-tab="settings">Settings</button>
+        <button class="tab-btn" data-tab="results">Results</button>
+      </div>
+
+      <!-- TAB: WORKFLOW -->
+      <div class="tab-content active" id="tab-fields">
+        
+        <div class="accordion-container">
+          <!-- SECTION 1: CONTAINER (Blue) -->
+          <div class="accordion-item active-acc" id="acc-container" data-key="container">
+            <div class="accordion-header">
+              <div class="acc-title">
+                <span class="acc-icon text-blue-500">▶</span>
+                <span class="font-bold">1. Item Container</span>
+              </div>
+              <div class="acc-badge" id="accBadge-container">Required</div>
+            </div>
+            <div class="accordion-body">
+              <p class="section-hint mb-3">Select the repeating block (card, row, etc). Forms 1 row per item.</p>
+              <button class="btn btn-outline btn-full sec-select-btn" data-key="container">Select Container</button>
+              
+              <div id="parentStatus" class="field-item hidden mt-3 bg-blue-900 border-blue-500">
+                <div class="field-info">
+                  <div class="field-name text-blue-100">Container Set!</div>
+                  <div class="field-selector text-blue-300" id="parentSelectorLabel"></div>
+                </div>
+                <button class="field-remove hover:text-white" id="parentRemoveBtn" title="Remove">×</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: FIELDS (Green) -->
+          <div class="accordion-item disabled" id="acc-field" data-key="field">
+            <div class="accordion-header">
+              <div class="acc-title">
+                <span class="acc-icon text-green-500">▶</span>
+                <span class="font-bold">2. Data Fields</span>
+              </div>
+              <div class="acc-badge bg-gray-800 text-gray-300" id="fieldCount">0/10</div>
+            </div>
+            <div class="accordion-body">
+              <p class="section-hint mb-3">Select inner text, images, or links to extract as columns.</p>
+              <button class="btn btn-outline btn-full sec-select-btn" data-key="field">Add New Field</button>
+              <div class="fields-list mt-3" id="fieldsList"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 3: PAGINATION (Purple) -->
+          <div class="accordion-item disabled" id="acc-pagination" data-key="pagination">
+            <div class="accordion-header">
+              <div class="acc-title">
+                <span class="acc-icon text-purple-500">▶</span>
+                <span class="font-bold">3. Pagination</span>
+              </div>
+              <div class="acc-badge" id="accBadge-pagination">Optional</div>
+            </div>
+            <div class="accordion-body">
+              <p class="section-hint mb-3">Click a page number OR the 'Next' button.</p>
+              <button class="btn btn-outline btn-full sec-select-btn" data-key="pagination">Select Pagination</button>
+              
+              <div id="paginationStatus" class="field-item hidden mt-3 bg-purple-900 border-purple-500">
+                <div class="field-info">
+                  <div class="field-name text-purple-100">Pagination Target</div>
+                  <div class="field-selector text-purple-300" id="paginationSelectorLabel"></div>
+                </div>
+                <button class="field-remove" id="paginationRemoveBtn" title="Remove">×</button>
+              </div>
+
+              <div class="form-group flex justify-between items-center mt-3 pt-3 border-t border-gray-700">
+                <label class="text-xs text-gray-300">Max Pages (0=all)</label>
+                <input type="number" id="maxPages" class="form-input w-16 text-center text-xs py-1" value="5" min="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 4: ACTIONS (Yellow) -->
+          <div class="accordion-item disabled border-b-none" id="acc-action" data-key="action">
+            <div class="accordion-header">
+              <div class="acc-title">
+                <span class="acc-icon text-yellow-500">▶</span>
+                <span class="font-bold">4. Detail Actions</span>
+              </div>
+              <div class="acc-badge text-yellow-500" id="accBadge-action">Advanced</div>
+            </div>
+            <div class="accordion-body">
+              <p class="section-hint mb-3">Click an element inside the container to open its detail view and extract nested data.</p>
+              <button class="btn btn-ghost btn-full sec-select-btn border border-yellow-500 text-yellow-500 hover:bg-yellow-900" data-key="action">+ Add Detail Click</button>
+              <div class="sub-selectors-list mt-3" id="subSelectorsList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Preview Component -->
+        <div class="live-preview-box mt-4 flex-1 flex flex-col min-h-[0]">
+            <div class="flex justify-between items-center mb-2 px-1">
+                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0">Live Preview</h3>
+                <span class="text-xs text-green-400" id="previewStatus">Syncing...</span>
+            </div>
+            <div class="preview-table-container flex-1 bg-gray-900 rounded border border-gray-700 overflow-auto">
+                <table class="w-full text-left border-collapse text-xs preview-table" id="livePreviewTable">
+                    <thead class="bg-gray-800 text-gray-300 sticky top-0 shadow-sm" id="livePreviewHead">
+                        <tr><th class="px-3 py-2 font-medium text-gray-500 italic">No fields selected...</th></tr>
+                    </thead>
+                    <tbody class="text-gray-400" id="livePreviewBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Run button -->
+        <div class="sidebar-run mt-4">
+          <button class="btn btn-success btn-full py-3" id="runScrapeBtn" disabled>
+            <span class="run-icon mr-2">🚀</span>
+            <span>Start Scraping Pipeline</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB: SETTINGS -->
+      <div class="tab-content" id="tab-settings">
+        <div class="sidebar-section mt-2">
+          <h3>Extraction Speed</h3>
+          <p class="text-xs text-gray-400 mb-3">Adjusting speed prevents IP bans.</p>
+          <div class="speed-options">
+            <label class="speed-option">
+              <input type="radio" name="speed" value="fast" />
+              <div class="speed-card">
+                <span class="speed-icon">⚡</span>
+                <span class="speed-name">Fast</span>
+                <span class="speed-desc">0.3–0.8s ping</span>
+              </div>
+            </label>
+            <label class="speed-option">
+              <input type="radio" name="speed" value="normal" checked />
+              <div class="speed-card active">
+                <span class="speed-icon">🚀</span>
+                <span class="speed-name">Normal</span>
+                <span class="speed-desc">0.8–2.0s ping</span>
+              </div>
+            </label>
+            <label class="speed-option">
+              <input type="radio" name="speed" value="safe" />
+              <div class="speed-card">
+                <span class="speed-icon">🛡️</span>
+                <span class="speed-name">Safe</span>
+                <span class="speed-desc">1.5–3.5s ping</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: RESULTS -->
+      <div class="tab-content" id="tab-results">
+        <div class="results-header">
+          <div class="results-stats">
+            <span class="stat-label">Rows scraped:</span>
+            <span class="stat-value" id="rowCount">0</span>
+          </div>
+          <div class="export-buttons">
+            <button class="btn btn-outline btn-sm bg-gray-800" id="exportCsvBtn" disabled>📄 CSV</button>
+            <button class="btn btn-outline btn-sm bg-green-900 border-green-500 text-green-100" id="exportXlsxBtn" disabled>📊 Excel</button>
+          </div>
+        </div>
+        <div class="results-table-wrapper" id="resultsTableWrapper">
+          <div class="results-empty" id="resultsEmpty">
+            <span>No data yet</span>
+            <p>Configure workflow and click "Start Scraping"</p>
+          </div>
+          <div class="table-scroll-wrapper hidden" id="tableScrollWrapper">
+            <table class="results-table" id="resultsTable">
+              <thead id="resultsTableHead"></thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Progress Overlay (SSE real-time) -->
+  <div class="progress-overlay hidden" id="progressOverlay">
+    <div class="progress-card bg-gray-900 border-gray-700">
+      <div class="progress-header">
+        <div class="status-pulse bg-blue-500 shadow-[0_0_12px_#3b82f6]"></div>
+        <h3 id="progressTitle" class="text-blue-100 text-lg">Scraping Running...</h3>
+      </div>
+      <div class="progress-stats">
+        <div class="pg-stat-box border-gray-700 bg-black">
+          <span class="pg-stat-label">Page Loop</span>
+          <span class="pg-stat-val text-blue-400" id="pgPageCount">--</span>
+        </div>
+        <div class="pg-stat-box border-gray-700 bg-black">
+          <span class="pg-stat-label">Total Items</span>
+          <span class="pg-stat-val text-green-400" id="pgItemCount">0</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrapper border-gray-700 bg-black">
+        <div class="progress-bar custom-bg-gradient" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="progress-feed bg-black border-gray-800 text-gray-400" id="progressLog">Initializing engine...</div>
+      
+      <!-- Controls -->
+      <div class="progress-controls mt-4 flex gap-2">
+        <button class="btn btn-warning flex-1 bg-yellow-900 border-yellow-700 hover:bg-yellow-800" id="ctrlPauseBtn">⏸ Pause</button>
+        <button class="btn btn-success flex-1 bg-green-900 border-green-700 hover:bg-green-800 hidden" id="ctrlResumeBtn">▶ Resume</button>
+        <button class="btn btn-danger flex-1 bg-red-900 border-red-700 hover:bg-red-800" id="ctrlStopBtn">⏹ Safely Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Naming Popup -->
+  <div class="popup-backdrop hidden" id="fieldPopupBackdrop">
+    <div class="field-popup bg-gray-900 border-gray-700" id="fieldPopup">
+      <div class="popup-header bg-gray-800 border-gray-700">
+        <h3 class="text-green-400">Add Data Field</h3>
+        <button class="popup-close" id="fieldPopupClose">×</button>
+      </div>
+      <div class="popup-body">
+        <div class="popup-preview bg-black border-gray-800">
+          <span class="popup-preview-label text-gray-500">Extracted Content:</span>
+          <span id="popupPreviewText" class="popup-preview-text text-white"></span>
+        </div>
+        <div class="form-group mt-4">
+          <label class="text-gray-300">Column Name</label>
+          <input type="text" id="fieldNameInput" class="form-input bg-black border-gray-700" placeholder="e.g. Title, Price, URL" />
+        </div>
+        <div class="popup-selector-info mt-3 text-xs hidden">
+          <code id="popupSelector" class="selector-code text-gray-500 break-all bg-black p-2 rounded block border border-gray-800"></code>
+        </div>
+      </div>
+      <div class="popup-footer bg-gray-800 border-gray-700">
+        <button class="btn btn-ghost text-gray-400" id="fieldPopupCancel">Cancel</button>
+        <button class="btn btn-success bg-green-600 border-green-500 text-white" id="fieldPopupSave">Save Field</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Detail Fields Popup -->
+  <div class="popup-backdrop hidden" id="detailPopupBackdrop">
+    <div class="field-popup w-[400px] bg-gray-900 border-gray-700">
+      <div class="popup-header bg-yellow-900 border-yellow-700">
+        <h3 class="text-yellow-100">Detail Action Added</h3>
+      </div>
+      <div class="popup-body">
+        <p class="text-sm text-gray-300 mb-4">Clicking this element navigates to another page or opens a modal. To extract data inside it, we need an absolute CSS selector from the target view.</p>
+        <div class="form-group">
+          <label class="text-gray-400 text-xs">Target Field Selector (CSS)</label>
+          <input type="text" id="detailFieldSelectorInput" class="form-input bg-black border-gray-700" placeholder="e.g. h1.title" />
+          <input type="text" id="detailFieldNameInput" class="form-input bg-black border-gray-700 mt-2" placeholder="Field Name (e.g. Full Description)" />
+        </div>
+      </div>
+      <div class="popup-footer bg-gray-800 border-gray-700">
+        <button class="btn btn-ghost text-gray-400" id="detailPopupSkip">Skip for now</button>
+        <button class="btn btn-primary bg-yellow-600 border-yellow-500 text-black font-bold hover:bg-yellow-500 hover:text-black" id="detailPopupSave">Save Action</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Out Of Bounds Warning Modal -->
+  <div class="popup-backdrop hidden" id="boundsWarningBackdrop">
+    <div class="field-popup bg-gray-900 border-gray-700">
+        <div class="popup-header bg-red-900 border-red-700 text-white">
+            <h3>⚠️ Warning</h3>
+        </div>
+        <div class="popup-body text-center py-6">
+            <div class="text-4xl mb-4">⛔</div>
+            <p class="text-gray-200">You must select fields strictly <strong>INSIDE</strong> the bounds of the Item Container you defined in Step 1.</p>
+        </div>
+        <div class="popup-footer justify-center bg-gray-800 border-gray-700">
+            <button class="btn btn-outline border-gray-600" id="boundsWarningClose">Got it</button>
+        </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
